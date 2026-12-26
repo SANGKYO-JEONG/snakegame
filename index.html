@@ -59,12 +59,26 @@ canvas{position:absolute;inset:0;display:block}
 .card{background:var(--card);color:var(--ink);border-radius:20px;padding:22px 24px;max-width:470px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .card h2{font:400 clamp(28px,4vw,40px)/1.05 Jua,sans-serif;margin:0 0 10px}
 .card p{margin:0 0 12px}
-.card ul{padding-left:1.2em;margin:0 0 16px}
+.card ul{padding-left:1.2em;margin:16px 0 0}
 .card li{margin-bottom:4px}
 .pill{display:inline-block;font-size:13px;color:#fff;border-radius:99px;padding:0 8px;vertical-align:1px}
 .pill.ok{background:var(--ok)}.pill.no{background:var(--no)}.pill.egg{background:#e9dcb5;color:#4a3a1c}
 .go{font:400 22px Jua,sans-serif;background:var(--lava);color:var(--deep);border:0;border-radius:14px;padding:10px 30px;min-height:54px}
 .big{font:400 48px/1 Jua,sans-serif;color:var(--lava);margin:4px 0 6px}
+.faces{border:0;margin:0 0 16px;padding:0}
+#faceList{padding-top:6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.faces legend{font:400 18px/1.3 Jua,sans-serif;padding:0;margin-bottom:6px}
+.face{position:relative;display:grid}
+.faces label,.add{position:relative;display:grid;justify-items:center;gap:4px;padding:8px 4px 6px;border:2px solid var(--line);border-radius:14px;font:400 17px/1.2 Jua,sans-serif;cursor:pointer}
+.faces input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.faces span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.add{background:none;color:var(--mut);border-style:dashed!important}
+.add b{font-size:44px;line-height:64px;font-weight:400}
+.del{position:absolute;top:-10px;right:-6px;width:34px;height:34px;padding:0;border:2px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-size:20px;line-height:1}
+.faces img{width:64px;height:64px;object-fit:contain;pointer-events:none}
+.faces img.snake{object-fit:cover;object-position:100% 50%}
+.faces label:has(:checked){border-color:var(--lava);box-shadow:0 0 0 2px var(--lava)}
+.faces label:has(:focus-visible){outline:3px solid var(--lava);outline-offset:3px}
 .toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(43,26,18,.92);color:#fff;padding:8px 18px;border-radius:99px;font:400 18px/1.3 Jua,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1}
 @media (max-aspect-ratio:1/1){
@@ -99,6 +113,8 @@ canvas{position:absolute;inset:0;display:block}
   <div class="ov" id="ov">
    <div class="card" id="ovStart">
     <h2>몬스터섬 스네이크</h2>
+    <fieldset class="faces" id="faces"><legend>뱀 얼굴 고르기</legend><div id="faceList"></div><input type="file" id="faceFile" accept="image/*" hidden></fieldset>
+    <button class="go" id="startBtn">시작하기</button>
     <ul>
      <li>화면을 <b>밀어서(스와이프)</b> 또는 방향 버튼으로 뱀을 움직여요. 가장자리로 나가면 반대편에서 나와요.</li>
      <li><span class="pill egg">몬스터 알</span>을 먹으면 레벨이 10 올라요. 몬스터를 잡아먹으면 1 올라요.</li>
@@ -106,7 +122,6 @@ canvas{position:absolute;inset:0;display:block}
      <li><span class="pill no">빨간 배지</span> 몬스터는 나와 같거나 높아요. 머리가 닿으면 목숨을 잃고, 꼬리를 물리면 짧아져요.</li>
      <li>번호가 높을수록 사납게 쫓아와요. No.151까지 모두 먹을 수 있는 레벨 152가 되면 도감 마스터!</li>
     </ul>
-    <button class="go" id="startBtn">시작하기</button>
    </div>
    <div class="card" id="ovPause" hidden>
     <h2>잠깐 쉬는 중</h2>
@@ -326,6 +341,49 @@ const fitSnake=()=>{
  return snakeFit={c,k};
 };
 
+// ---------- 뱀 얼굴 (넣은 사진은 이 기기의 브라우저에만 저장되고 어디로도 보내지 않는다) ----------
+const BASIC={id:'snake',n:'기본 뱀'},MAXFACE=5,store=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+let faces=[],face=BASIC;
+try{faces=(JSON.parse(localStorage.getItem('monSnakeFaces'))||[]).filter(f=>f&&/^data:image\//.test(f.src));face=faces.find(f=>f.id===localStorage.getItem('monSnakeFace'))||BASIC}catch(e){}
+for(const f of faces)loadImg(f.src,im=>f.img=im);
+const saveFaces=()=>store('monSnakeFaces',JSON.stringify(faces.map(({id,n,src})=>({id,n,src}))));
+function pickFace(f){face=f;store('monSnakeFace',f.id);showFaces()}
+function showFaces(){
+ const box=$('faceList'),el=(t,o)=>Object.assign(document.createElement(t),o);box.textContent='';
+ for(const f of [BASIC,...faces]){
+  const l=el('label'),r=el('input',{type:'radio',name:'face',checked:f===face});r.onchange=()=>{face=f;store('monSnakeFace',f.id)};
+  l.append(r,el('img',{src:f.src||'images/snake.png',alt:'',className:f.src?'':'snake'}),el('span',{textContent:f.n}));
+  const w=el('div',{className:'face'});w.append(l);
+  if(f.src){const x=el('button',{type:'button',className:'del',textContent:'×'});x.setAttribute('aria-label',f.n+' 지우기');
+   x.onclick=()=>{if(!confirm(f.n+' 얼굴을 지울까요?'))return;faces=faces.filter(o=>o!==f);saveFaces();pickFace(face===f?BASIC:face)};w.append(x)}
+  box.append(w);
+ }
+ if(faces.length<MAXFACE){const b=el('button',{type:'button',className:'add'});b.append(el('b',{textContent:'+'}),el('span',{textContent:'사진 넣기'}));b.onclick=()=>$('faceFile').click();box.append(b)}
+}
+// 배경이 투명한 그림은 그대로, 보통 사진은 가운데를 동그랗게 오려서 쓴다
+function cutFace(im){
+ const S=256,w=im.naturalWidth,h=im.naturalHeight,c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),k=Math.min(1,S/Math.max(w,h));
+ c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);
+ if([[0,0],[c.width-1,0],[0,c.height-1],[c.width-1,c.height-1]].every(([a,b])=>x.getImageData(a,b,1,1).data[3]<20))return c.toDataURL();
+ const m=Math.min(w,h);c.width=c.height=S;x.imageSmoothingQuality='high';
+ x.beginPath();x.arc(S/2,S/2,S/2-4,0,7);x.save();x.clip();x.drawImage(im,(w-m)/2,(h-m)/2,m,m,0,0,S,S);x.restore();x.lineWidth=8;x.strokeStyle='#fff';x.stroke();
+ return c.toDataURL();
+}
+$('faceFile').addEventListener('change',e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ const url=URL.createObjectURL(file),im=new Image();
+ im.onerror=()=>{URL.revokeObjectURL(url);alert('이 사진은 열 수 없어요. 다른 사진을 골라 주세요.')};
+ im.onload=()=>{
+  const src=cutFace(im);URL.revokeObjectURL(url);
+  const n=(prompt('얼굴 이름을 적어 주세요',file.name.replace(/\.[^.]*$/,'').normalize('NFC').slice(0,8))||'내 얼굴').trim().slice(0,8)||'내 얼굴',f={id:'f'+Date.now(),n,src};
+  loadImg(src,i=>f.img=i);faces.push(f);
+  if(!saveFaces())alert('저장 공간이 부족해서 게임을 닫으면 이 얼굴이 사라져요.');
+  pickFace(f);
+ };
+ im.src=url;
+});
+showFaces();
+
 // ---------- 먹이사슬 표 ----------
 $('ladder').innerHTML=SP.map(s=>`<li style="--o:${s.lv}" data-lv="${s.lv}"><img src="${SPR[s.lv-1].url}" alt=""><div><div class="nm"></div><div class="sub">No.${String(s.no).padStart(3,'0')} · ${s.tk}</div></div><span class="tag"></span></li>`).join('');
 let lastScroll=0;
@@ -466,7 +524,7 @@ function showOv(k){
  for(const [id,n] of [['ovStart','start'],['ovPause','pause'],['ovOver','over'],['ovWin','win']])$(id).hidden=n!==k;
  if(k==='over'){$('overMsg').textContent=G.msg||'';$('overScore').textContent=G.score+'점';$('overBest').textContent=`최고 기록 ${best}점 · 도달 레벨 ${G.lv}`}
  if(k==='win')$('winScore').textContent=G.score+'점';
- const b={start:'startBtn',pause:'resumeBtn',over:'againBtn',win:'winBtn'}[k];if(b)$(b).focus({preventScroll:true});
+ const b={start:'startBtn',pause:'resumeBtn',over:'againBtn',win:'winBtn'}[k];if(b){if(k!=='pause')$(b).before($('faces'));$(b).focus({preventScroll:true})}
 }
 function layout(){
  const r=stage.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);
@@ -561,6 +619,8 @@ function drawSnake(now,dt,al,X,Y){
   ctx.fillStyle='#3366ff';for(const [,p] of body)each(p,(x,y)=>{ctx.beginPath();ctx.arc(x,y,cell*.36,0,7);ctx.fill()});
   each(h,(x,y)=>{ctx.beginPath();ctx.arc(x,y,cell*.5,0,7);ctx.fill()});
  }
+ // 고른 얼굴은 어느 방향으로 가도 똑바로 서 있다
+ if(face.img){const im=face.img,k=cell*1.7/Math.max(im.width,im.height),w=im.width*k,hh=im.height*k;each(h,(x,y)=>ctx.drawImage(im,x-w/2,y-hh*.55,w,hh))}
  ctx.restore();
  return[X(wrap(h.x,G.cols)),Y(wrap(h.y,G.rows))];
 }
@@ -586,7 +646,7 @@ function draw(now,dt){
   ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.ellipse(cx-cell*.1,ey-cell*.17,cell*.05,cell*.09,-.4,0,7);ctx.fill();
  }
  // 뱀
- const [hx,hy]=drawSnake(now,dt,al,X,Y),hr=cell*.6;
+ const [hx,hy]=drawSnake(now,dt,al,X,Y),hr=cell*(face.img?.92:.6);
  ctx.globalAlpha=1;
  // 몬스터: 걷는 동작 + 그림자 + 위험/먹이 표시
  for(const d of G.dinos.slice().sort((a,b)=>a.ry-b.ry)){
