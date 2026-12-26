@@ -1,10 +1,12 @@
 // 오프라인에서도 게임이 열리도록 파일을 저장해 두는 서비스 워커
 // 게임을 고치면 VERSION 숫자를 올려 주세요.
-const VERSION = 'monster-snake-v1';
+const VERSION = 'monster-snake-v2';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './images/snake.png',
+  './images/agnom.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
