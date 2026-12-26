@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>몬스터섬 스네이크</title>
-<meta name="claude:search" content="태블릿에서 하는 뱀 게임입니다. 스와이프나 방향 버튼으로 뱀을 움직여 사나운 몬스터를 피하고, 알을 먹어 레벨을 올리며 자기보다 도감 번호가 낮은 몬스터를 잡아먹습니다. No.001부터 No.151 전설 몬스터까지 속성과 진화 단계가 있는 오리지널 몬스터 151종이 나오고, 만난 몬스터가 도감에 기록됩니다. 풀밭 경기장에 광택 있는 입체 스타일 그래픽이며, 스네이크 게임과 몬스터 수집 게임을 섞은 느낌입니다.">
+<meta name="claude:search" content="태블릿에서 하는 뱀 게임입니다. 스와이프나 방향 버튼으로 뱀을 움직여 사나운 몬스터를 피하고, 알을 먹어 레벨을 올리며 자기보다 도감 번호가 낮은 몬스터를 잡아먹습니다. No.001부터 No.151 전설 몬스터까지 속성과 진화 단계가 있는 몬스터 151종이 나오고, 만난 몬스터가 도감에 기록됩니다. 풀밭 경기장에 광택 있는 입체 스타일 그래픽이며, 스네이크 게임과 몬스터 수집 게임을 섞은 느낌입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
@@ -142,7 +142,7 @@ canvas{position:absolute;inset:0;display:block}
 </main>
 <script>
 {
-// ---------- 오리지널 몬스터 도감 151종 (고정 시드로 늘 같은 도감) ----------
+// ---------- 몬스터 도감 151종 (고정 시드로 늘 같은 도감) ----------
 const TYPES={
  grass:{k:'풀',c:['#5fbf4a','#3fa36b','#8acb3c'],a:'#f2e86d',syl:['잎','새싹','풀','덩굴','이끼','꽃잎']},
  fire:{k:'불꽃',c:['#ff7a2f','#f0532d','#ff9f1c'],a:'#ffe08a',syl:['불','화르','잉걸','숯','불똥']},
@@ -160,6 +160,7 @@ const TYPES={
  normal:{k:'노말',c:['#d9c49a','#c9a77c','#e6d3b0'],a:'#fffaf0',syl:['몽실','포근','복슬','동글']},
  dragon:{k:'드래곤',c:['#5b6ee1','#4656c7','#6f5bd8'],a:'#ffe9a8',syl:['비늘','천룡','용오름']}
 };
+const VILLAIN=40;
 const SP=(()=>{
  let s=20261220;const R=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296},pick=a=>a[Math.floor(R()*a.length)];
  const SH={grass:['quad','biped','blob'],fire:['quad','biped'],water:['blob','serpent','biped'],electric:['blob','quad','bird'],rock:['blob','biped'],ground:['quad','biped'],bug:['bug','bug','bird'],poison:['blob','serpent','quad'],flying:['bird'],psychic:['biped','blob'],ice:['quad','blob','bird'],ghost:['ghost'],fight:['biped'],normal:['quad','blob','biped','bird'],dragon:['serpent','biped']};
@@ -181,6 +182,8 @@ const SP=(()=>{
     v:.1+R()*.05+no/151*.09,s:3+Math.round(no/151*7),ag:Math.min(.9,.25+no/151*.55+(hot.includes(t)?.15:0))});
   }
  }
+ // 악당 아그놈: No.040 자리에 들어가는 그림 몬스터. 레벨 20~40 사이에 꼭 한 번 나타나고 끈질기게 쫓아온다
+ Object.assign(out[VILLAIN-1],{n:'아그놈',t:'psychic',tk:'악당',c:'#3f9fd0',stage:3,fly:true,img:'images/agnom.png',v:.2,s:9,ag:.9});
  return out;
 })();
 const MAXLV=152,DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -292,21 +295,36 @@ function drawMon(c,m){
  }
 }
 // 입체감: 피부 결 + 위쪽 빛 / 아래쪽 그림자 + 테두리
+const loadImg=(src,done)=>{const im=new Image();im.onload=()=>done(im);im.src=src};
 const SPR=SP.map(sp=>{
  const S=160,mk=()=>{const k=document.createElement('canvas');k.width=k.height=S;return k};
- const r=mk(),c=r.getContext('2d');c.save();c.scale(S,S);const k=[.74,.87,1][sp.stage-1];c.translate(.5,.94);c.scale(k,k);c.translate(-.5,-.94);drawMon(c,sp);
+ const r=mk(),c=r.getContext('2d'),o=mk(),l=mk();
+ if(sp.img){loadImg(sp.img,im=>{const h=S*.93,w=h*im.width/im.height;c.drawImage(im,(S-w)/2,S*.97-h,w,h);finish()});return{r:o,l,url:sp.img}}
+ c.save();c.scale(S,S);const k=[.74,.87,1][sp.stage-1];c.translate(.5,.94);c.scale(k,k);c.translate(-.5,-.94);drawMon(c,sp);
  c.globalCompositeOperation='source-atop';
  const g=c.createLinearGradient(0,0,0,1);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(.4,'rgba(255,255,255,0)');g.addColorStop(.62,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.38)');c.fillStyle=g;c.fillRect(0,0,1,1);
  const g2=c.createRadialGradient(.45,.3,0,.45,.3,.45);g2.addColorStop(0,'rgba(255,250,225,.28)');g2.addColorStop(1,'rgba(255,250,225,0)');c.fillStyle=g2;c.fillRect(0,0,1,1);
- c.restore();
- const o=mk(),oc=o.getContext('2d');
+ c.restore();finish();
+ return{r:o,l,url:o.toDataURL()};
+ function finish(){
+ const oc=o.getContext('2d');
  for(const [dx,dy] of [[-2.5,0],[2.5,0],[0,-2.5],[0,2.5],[-1.8,-1.8],[1.8,1.8],[-1.8,1.8],[1.8,-1.8]])oc.drawImage(r,dx,dy);
  oc.globalCompositeOperation='source-in';oc.fillStyle='rgba(38,24,20,.92)';oc.fillRect(0,0,S,S);
  oc.globalCompositeOperation='source-over';oc.drawImage(r,0,0);
- const l=mk(),lc=l.getContext('2d');lc.translate(S,0);lc.scale(-1,1);lc.drawImage(o,0,0);
- return{r:o,l,url:o.toDataURL()};
+ const lc=l.getContext('2d');lc.translate(S,0);lc.scale(-1,1);lc.drawImage(o,0,0);
+ }
 });
-const SKIN=['#ffd23f','#ffb020','#ff8a3d','#ff6b6b','#ff5fa2','#e056fd','#a66bff','#6c7bff','#3fa9ff','#22c3d6','#ff4757','#ffd700'];
+// 뱀 그림: 오른쪽을 보는 곧은 뱀 한 마리. 꼬리(0~tail) · 몸통(loop~neck, 길어지면 반복) · 머리(neck~), 단위는 그림 픽셀
+let snakeImg=null;loadImg('images/snake.png',im=>snakeImg=im);
+const SN={cell:138,head:680,neck:560,loop:331,tail:200};
+// 화면 칸 크기에 맞춰 미리 줄여 둔 그림 (매 프레임 큰 그림을 줄이면 느리다)
+let snakeFit=null;
+const fitSnake=()=>{
+ const k=cell*dpr/SN.cell;if(snakeFit&&snakeFit.k===k)return snakeFit;
+ const c=document.createElement('canvas');c.width=Math.ceil(snakeImg.width*k);c.height=Math.ceil(snakeImg.height*k);
+ const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(snakeImg,0,0,snakeImg.width*k,snakeImg.height*k);
+ return snakeFit={c,k};
+};
 
 // ---------- 먹이사슬 표 ----------
 $('ladder').innerHTML=SP.map(s=>`<li style="--o:${s.lv}" data-lv="${s.lv}"><img src="${SPR[s.lv-1].url}" alt=""><div><div class="nm"></div><div class="sub">No.${String(s.no).padStart(3,'0')} · ${s.tk}</div></div><span class="tag"></span></li>`).join('');
@@ -326,18 +344,23 @@ function newGame(phase){
  const r=stage.getBoundingClientRect(),ar=r.height/Math.max(1,r.width);
  const cols=ar<1?20:14,rows=Math.max(10,Math.min(30,Math.round(cols*ar)));
  const cx=Math.floor(cols/2),cy=Math.floor(rows/2);
- G={cols,rows,seed:Math.floor(Math.random()*1e9),snake:[0,1,2,3].map(i=>({x:cx-i,y:cy})),dir:[1,0],q:[],grow:0,lv:1,score:0,lives:3,inv:0,dinos:[],eggs:[],eggT:0,t:0,phase,msg:'',seen:{}};lastScroll=0;
+ G={cols,rows,seed:Math.floor(Math.random()*1e9),snake:[0,1,2,3].map(i=>({x:cx-i,y:cy,f:1})),dir:[1,0],q:[],grow:0,lv:1,score:0,lives:3,inv:0,dinos:[],eggs:[],eggT:0,t:0,phase,msg:'',seen:{}};lastScroll=0;
  for(let i=0;i<target();i++)spawnDino();
  spawnEgg();fx=[];acc=0;
  layout();ui();
 }
 function freeCell(min){const h=G.snake[0];for(let k=0;k<400;k++){const x=rnd(0,G.cols-1),y=rnd(0,G.rows-1);if(!occ(x,y)&&md(h,x,y)>=min)return{x,y}}return null}
-function spawnDino(){
+function spawnDino(fixed){
  const L=G.lv,ed=G.dinos.filter(d=>d.lv<L).length,dg=G.dinos.length-ed;let lv;
  if(L>1&&(ed<=dg||Math.random()<.35))lv=rnd(Math.max(1,L-20),L-1);
  else lv=Math.min(151,L+(Math.random()<.5?rnd(0,4):rnd(5,18)));
- const p=freeCell(7);if(!p)return;
- G.dinos.push({x:p.x,y:p.y,rx:p.x,ry:p.y,sc:0,lv,acc:Math.random(),dir:DIRS[rnd(0,3)],face:Math.random()<.5?1:-1});(G.seen=G.seen||{})[lv]=1;
+ if(fixed)lv=fixed;
+ const p=freeCell(7);if(!p)return false;
+ G.dinos.push({x:p.x,y:p.y,rx:p.x,ry:p.y,sc:0,lv,acc:Math.random(),dir:DIRS[rnd(0,3)],face:Math.random()<.5?1:-1});(G.seen=G.seen||{})[lv]=1;return true;
+}
+function spawnVillain(){
+ if(!G.dinos.some(d=>d.lv===VILLAIN)&&!spawnDino(VILLAIN))return;
+ G.villain=true;ui();toast(`악당 ${SP[VILLAIN-1].n}이 나타났어요! 조심하세요`);
 }
 function spawnEgg(){
  let p=null;const h=G.snake[0],dg=G.dinos.filter(d=>d.lv>=G.lv);
@@ -359,8 +382,8 @@ function step(){
  if(G.q.length)G.dir=G.q.shift();
  const h=G.snake[0],nx=(h.x+G.dir[0]+G.cols)%G.cols,ny=(h.y+G.dir[1]+G.rows)%G.rows,n=G.snake.length,keep=G.grow>0;
  if(!G.inv&&G.snake.some((s,i)=>s.x===nx&&s.y===ny&&(keep||i<n-1)))return hurt('앗, 내 몸에 부딪혔어요.');
- G.prev=G.snake.map(s=>({x:s.x,y:s.y}));
- G.snake.unshift({x:nx,y:ny});
+ G.prev=G.snake.map(s=>({...s}));
+ G.snake.unshift({x:nx,y:ny,f:G.dir[0]||h.f||1});
  if(G.grow>0)G.grow--;else G.snake.pop();
  if(!meet())return;
  const ei=G.eggs.findIndex(e=>e.x===nx&&e.y===ny);
@@ -376,6 +399,7 @@ function step(){
   while(d.acc>=1){d.acc--;moveDino(d);if(G.hit||G.phase!=='play')return}
  }
  if(G.inv>0)G.inv--;
+ if(!G.villain&&G.lv>=20&&G.lv<=VILLAIN)spawnVillain();
  if(G.t%5===0&&G.dinos.length<target())spawnDino();
  if(!G.eggs.length&&--G.eggT<=0)spawnEgg();
 }
@@ -419,7 +443,7 @@ function hurt(msg){
  if(G.lives<=0){G.phase='over';G.msg=msg;saveBest();ui();showOv('over');return}
  toast(msg+' 목숨 -1');
  const p=safeSpot();
- G.snake=[0,1,2,3].map(i=>({x:p.x-i,y:p.y}));G.dir=[1,0];G.q=[];G.grow=0;G.prev=null;G.inv=Math.round(2600/tickMs());
+ G.snake=[0,1,2,3].map(i=>({x:p.x-i,y:p.y,f:1}));G.dir=[1,0];G.q=[];G.grow=0;G.prev=null;G.inv=Math.round(2600/tickMs());
  ui();
 }
 function win(){G.phase='win';saveBest();ui();showOv('win')}
@@ -497,6 +521,49 @@ function badge(x,y,text,col,ink){
  ctx.fillStyle=ink||'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y-h/2+1);
 }
 function shadowAt(x,y,rx,ry,a){ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);const g=ctx.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx,0,7);ctx.fill();ctx.restore()}
+// 뱀 그림을 얇게 잘라 지나온 길을 따라 이어 붙인다. 머리 중심의 화면 좌표를 돌려준다
+function drawSnake(now,dt,al,X,Y){
+ const sn=G.snake,pv=G.prev,n=sn.length,moved=pv&&pv.length>=n;
+ // 가장자리를 넘어가도 이어지도록 좌표를 펼친 길 (0번이 머리 칸)
+ const near=(v,o,m)=>v-Math.round((v-o)/m)*m,P=[];
+ for(const s of pv?[...sn,...(moved?[pv[n-1]]:[])]:sn){const q=P[P.length-1];P.push({x:q?near(s.x,q.x,G.cols):s.x,y:q?near(s.y,q.y,G.rows):s.y,f:s.f||1})}
+ const m=P.length-1,u0=pv?Math.min(m,1-al):0,u1=moved?m-al:m;
+ const at=k=>{if(k>=0&&k<=m)return P[k];
+  if(!m)return{x:P[0].x-G.dir[0]*k,y:P[0].y-G.dir[1]*k,f:P[0].f};
+  const e=k<0?P[0]:P[m],i=k<0?P[1]:P[m-1],d=k<0?-k:k-m;return{x:e.x+(e.x-i.x)*d,y:e.y+(e.y-i.y)*d,f:e.f}};
+ // 칸 가운데를 지나며 모퉁이는 둥글게 도는 곡선: 위치와 머리 쪽 방향
+ const pos=u=>{const k=Math.round(u),t=u-k+.5,a=at(k-1),b=at(k),c=at(k+1),q=(a,b,c)=>[(a+b)/2*(1-t)*(1-t)+2*b*t*(1-t)+(b+c)/2*t*t,(b-a)*(1-t)+(c-b)*t];
+  const [x,dx]=q(a.x,b.x,c.x),[y,dy]=q(a.y,b.y,c.y);return{x,y,a:Math.atan2(-dy,-dx),f:b.f}};
+ const wrap=(v,k)=>((v+.5)%k+k)%k-.5,edge=(v,k)=>v<.5?[v,v+k]:v>k-1.5?[v,v-k]:[v];
+ const each=(p,fn)=>{for(const x of edge(wrap(p.x,G.cols),G.cols))for(const y of edge(wrap(p.y,G.rows),G.rows))fn(X(x),Y(y))};
+ const len=u1-u0+.4,tailL=Math.min(SN.tail/SN.cell,len*.45),neckL=(SN.head-SN.neck)/SN.cell,step=.125,z=cell/SN.cell,body=[];
+ for(let s=len-step/2;s>0;s-=step)body.push([s,pos(u0+s)]);
+ ctx.save();rr(ox-cell*.28,oy-cell*.28,G.cols*cell+cell*.56,G.rows*cell+cell*.56,cell*.55);ctx.clip();
+ const blink=G.inv>0&&Math.floor(now/120)%2?.45:1,h=pos(u0),ta=Math.atan2(G.dir[1],G.dir[0]);
+ let df=ta-hAng;df=Math.atan2(Math.sin(df),Math.cos(df));hAng+=df*Math.min(1,(dt||16)/70);
+ // 그림자
+ ctx.globalAlpha=blink;ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=cell*.7;ctx.strokeStyle='rgba(0,0,0,.28)';ctx.beginPath();
+ let last=null;
+ for(const [s,p] of body){if(len-s<.5)continue;const x=wrap(p.x,G.cols),y=wrap(p.y,G.rows),jump=!last||Math.abs(x-last[0])+Math.abs(y-last[1])>1;ctx[jump?'moveTo':'lineTo'](X(x)+cell*.1,Y(y)+cell*.2);last=[x,y]}
+ ctx.stroke();
+ each(h,(x,y)=>shadowAt(x+cell*.1,y+cell*.28,cell*.7,cell*.45,.35));
+ if(snakeImg){
+  const {c,k}=fitSnake(),ih=snakeImg.height,loop=SN.neck-SN.loop,sw=step*SN.cell*1.7;
+  // 그림의 x0부터 w만큼을, 그림 좌표 px가 (x,y)에 오도록 그린다
+  const part=(x,y,a,f,x0,w,px)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(z,z*f);ctx.drawImage(c,x0*k,0,w*k,ih*k,x0-px,-ih/2,w,ih);ctx.restore()};
+  for(const [s,p] of body){
+   const back=len-s,tx=Math.max(sw/2,back<tailL?back/tailL*SN.tail:s<neckL?SN.head-s*SN.cell:SN.neck-(s-neckL)*SN.cell%loop);
+   each(p,(x,y)=>part(x,y,p.a,p.f,tx-sw/2,sw,tx));
+  }
+  const x0=SN.head-SN.cell*.3;
+  each(h,(x,y)=>part(x,y,hAng,sn[0].f||1,x0,snakeImg.width-x0,SN.head));
+ }else{ // 그림을 못 불러왔을 때
+  ctx.fillStyle='#3366ff';for(const [,p] of body)each(p,(x,y)=>{ctx.beginPath();ctx.arc(x,y,cell*.36,0,7);ctx.fill()});
+  each(h,(x,y)=>{ctx.beginPath();ctx.arc(x,y,cell*.5,0,7);ctx.fill()});
+ }
+ ctx.restore();
+ return[X(wrap(h.x,G.cols)),Y(wrap(h.y,G.rows))];
+}
 function draw(now,dt){
  ctx.setTransform(dpr,0,0,dpr,0,0);
  ctx.fillStyle='#1f3317';ctx.fillRect(0,0,W,H);
@@ -518,40 +585,14 @@ function draw(now,dt){
   ctx.fillStyle='rgba(110,82,45,.5)';for(const [a,c2,r] of[[.08,-.12,.05],[-.1,.06,.06],[.1,.14,.04],[-.02,-.25,.03]]){ctx.beginPath();ctx.arc(cx+a*cell,ey+c2*cell,r*cell,0,7);ctx.fill()}
   ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.ellipse(cx-cell*.1,ey-cell*.17,cell*.05,cell*.09,-.4,0,7);ctx.fill();
  }
- // 뱀: 부드럽게 움직이는 광택 몸통
- const sn=G.snake,pv=G.prev||sn,n=sn.length;
- const pts=sn.map((s,i)=>{const p=pv[i]||s;return Math.abs(p.x-s.x)+Math.abs(p.y-s.y)>1?{x:s.x,y:s.y}:{x:p.x+(s.x-p.x)*al,y:p.y+(s.y-p.y)*al}});
- const wd=i=>cell*(.74-.34*Math.max(0,(i-(n-6))/6));
- const base=SKIN[(G.lv-1)%SKIN.length],dk=shade(base,-.5),mid=shade(base,-.18),lt=shade(base,.55);
- ctx.globalAlpha=G.inv>0&&Math.floor(now/120)%2?.45:1;
- ctx.lineCap='round';
- const seg=(w,col,dx,dy,alt)=>{for(let i=n-1;i>0;i--){const a=pts[i],b=pts[i-1];if(Math.abs(a.x-b.x)+Math.abs(a.y-b.y)>1.5)continue;ctx.lineWidth=w(i);ctx.strokeStyle=alt&&i%2?alt:col;ctx.beginPath();ctx.moveTo(X(a.x)+dx,Y(a.y)+dy);ctx.lineTo(X(b.x)+dx,Y(b.y)+dy);ctx.stroke()}};
- seg(i=>wd(i)*1.05,'rgba(0,0,0,.25)',cell*.1,cell*.22);
- seg(i=>wd(i)+cell*.1,dk,0,0);
- seg(wd,base,0,0,mid);
- seg(i=>wd(i)*.5,'rgba(255,255,255,.18)',-cell*.03,-cell*.07);
- seg(i=>wd(i)*.22,'rgba(255,255,255,.45)',-cell*.05,-cell*.13);
- const h=pts[0],hx=X(h.x),hy=Y(h.y),hr=cell*.52;
- const ta=Math.atan2(G.dir[1],G.dir[0]);let df=ta-hAng;df=Math.atan2(Math.sin(df),Math.cos(df));hAng+=df*Math.min(1,(dt||16)/70);
- const ca=Math.cos(hAng),sa=Math.sin(hAng);
- shadowAt(hx+cell*.1,hy+cell*.28,hr*1.1,hr*.55,.35);
- ctx.fillStyle=dk;ctx.beginPath();ctx.arc(hx,hy,hr+cell*.05,0,7);ctx.fill();
- const hg=ctx.createRadialGradient(hx-hr*.35,hy-hr*.45,hr*.08,hx,hy,hr*1.1);hg.addColorStop(0,lt);hg.addColorStop(.45,base);hg.addColorStop(1,mid);
- ctx.fillStyle=hg;ctx.beginPath();ctx.arc(hx,hy,hr,0,7);ctx.fill();
- if(play&&G.t%8<3){const tx=hx+ca*hr*.9,ty=hy+sa*hr*.9,fx2=tx+ca*hr*.55,fy2=ty+sa*hr*.55;ctx.strokeStyle='#e0303a';ctx.lineWidth=Math.max(1.5,cell*.06);ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(fx2,fy2);ctx.lineTo(fx2+(ca-sa)*hr*.22,fy2+(sa+ca)*hr*.22);ctx.moveTo(fx2,fy2);ctx.lineTo(fx2+(ca+sa)*hr*.22,fy2+(sa-ca)*hr*.22);ctx.stroke()}
- for(const sd of[-1,1]){
-  const ex=hx+ca*hr*.3-sa*sd*hr*.48,ey=hy+sa*hr*.3+ca*sd*hr*.48;
-  ctx.fillStyle=dk;ctx.beginPath();ctx.arc(ex,ey,hr*.38,0,7);ctx.fill();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex,ey,hr*.32,0,7);ctx.fill();
-  ctx.fillStyle='#14110e';ctx.beginPath();ctx.arc(ex+ca*hr*.1,ey+sa*hr*.1,hr*.18,0,7);ctx.fill();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex+ca*hr*.04-hr*.06,ey+sa*hr*.04-hr*.08,hr*.07,0,7);ctx.fill();
- }
+ // 뱀
+ const [hx,hy]=drawSnake(now,dt,al,X,Y),hr=cell*.6;
  ctx.globalAlpha=1;
  // 몬스터: 걷는 동작 + 그림자 + 위험/먹이 표시
  for(const d of G.dinos.slice().sort((a,b)=>a.ry-b.ry)){
   if(d.rx==null){d.rx=d.x;d.ry=d.y}
   const mv=Math.abs(d.x-d.rx)+Math.abs(d.y-d.ry)>.04,sc=1-Math.pow(1-Math.min(1,d.sc??1),3);
-  const mm=SP[d.lv-1],D=cell*(1.25+mm.stage*.18+mm.no/151*.35+(mm.leg?.3:0))*sc,cx=X(d.rx),by=oy+(d.ry+1)*cell,ok=d.lv<G.lv,ph=now/85+d.lv*1.7;
+  const mm=SP[d.lv-1],D=cell*(1.25+mm.stage*.18+mm.no/151*.35+(mm.leg?.3:0)+(mm.img?.7:0))*sc,cx=X(d.rx),by=oy+(d.ry+1)*cell,ok=d.lv<G.lv,ph=now/85+d.lv*1.7;
   const bob=(mm.fly?cell*.3+(calm?0:Math.sin(now/300+d.lv)*cell*.08):0)+(mv&&!calm&&!mm.fly?Math.abs(Math.sin(ph))*cell*.1:0);
   shadowAt(cx+cell*.1,by-cell*.12,D*.36,cell*.2,.4);
   ctx.strokeStyle=ok?'rgba(80,230,120,.85)':'rgba(255,70,60,.85)';ctx.lineWidth=Math.max(2,cell*.07);
