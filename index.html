@@ -342,19 +342,20 @@ const fitSnake=()=>{
 };
 
 // ---------- 뱀 얼굴 (넣은 사진은 이 기기의 브라우저에만 저장되고 어디로도 보내지 않는다) ----------
-const BASIC={id:'snake',n:'기본 뱀'},MAXFACE=5,store=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+// 처음부터 들어 있는 얼굴. look: 그림이 보는 방향(-1 왼쪽)이 있으면 가는 방향에 맞춰 뒤집는다. size: 칸 대비 크기
+const BASIC={id:'snake',n:'기본 뱀'},BUILTIN=[BASIC,{id:'croc',n:'악어이빨',src:'images/face-croc.png',look:-1,size:2.2}],MAXFACE=5,store=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
 let faces=[],face=BASIC;
-try{faces=(JSON.parse(localStorage.getItem('monSnakeFaces'))||[]).filter(f=>f&&/^data:image\//.test(f.src));face=faces.find(f=>f.id===localStorage.getItem('monSnakeFace'))||BASIC}catch(e){}
-for(const f of faces)loadImg(f.src,im=>f.img=im);
+try{faces=(JSON.parse(localStorage.getItem('monSnakeFaces'))||[]).filter(f=>f&&/^data:image\//.test(f.src));face=[...BUILTIN,...faces].find(f=>f.id===localStorage.getItem('monSnakeFace'))||BASIC}catch(e){}
+for(const f of [...BUILTIN,...faces])if(f.src)loadImg(f.src,im=>f.img=im);
 const saveFaces=()=>store('monSnakeFaces',JSON.stringify(faces.map(({id,n,src})=>({id,n,src}))));
 function pickFace(f){face=f;store('monSnakeFace',f.id);showFaces()}
 function showFaces(){
  const box=$('faceList'),el=(t,o)=>Object.assign(document.createElement(t),o);box.textContent='';
- for(const f of [BASIC,...faces]){
+ for(const f of [...BUILTIN,...faces]){
   const l=el('label'),r=el('input',{type:'radio',name:'face',checked:f===face});r.onchange=()=>{face=f;store('monSnakeFace',f.id)};
   l.append(r,el('img',{src:f.src||'images/snake.png',alt:'',className:f.src?'':'snake'}),el('span',{textContent:f.n}));
   const w=el('div',{className:'face'});w.append(l);
-  if(f.src){const x=el('button',{type:'button',className:'del',textContent:'×'});x.setAttribute('aria-label',f.n+' 지우기');
+  if(!BUILTIN.includes(f)){const x=el('button',{type:'button',className:'del',textContent:'×'});x.setAttribute('aria-label',f.n+' 지우기');
    x.onclick=()=>{if(!confirm(f.n+' 얼굴을 지울까요?'))return;faces=faces.filter(o=>o!==f);saveFaces();pickFace(face===f?BASIC:face)};w.append(x)}
   box.append(w);
  }
@@ -609,18 +610,20 @@ function drawSnake(now,dt,al,X,Y){
   const {c,k}=fitSnake(),ih=snakeImg.height,loop=SN.neck-SN.loop,sw=step*SN.cell*1.7;
   // 그림의 x0부터 w만큼을, 그림 좌표 px가 (x,y)에 오도록 그린다
   const part=(x,y,a,f,x0,w,px)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(z,z*f);ctx.drawImage(c,x0*k,0,w*k,ih*k,x0-px,-ih/2,w,ih);ctx.restore()};
+  const open=face.img&&face.look; // 입을 벌린 얼굴은 뒤로 뱀 머리가 비치지 않게 목까지만 그린다
   for(const [s,p] of body){
+   if(open&&s<.5)continue;
    const back=len-s,tx=Math.max(sw/2,back<tailL?back/tailL*SN.tail:s<neckL?SN.head-s*SN.cell:SN.neck-(s-neckL)*SN.cell%loop);
    each(p,(x,y)=>part(x,y,p.a,p.f,tx-sw/2,sw,tx));
   }
   const x0=SN.head-SN.cell*.3;
-  each(h,(x,y)=>part(x,y,hAng,sn[0].f||1,x0,snakeImg.width-x0,SN.head));
+  if(!open)each(h,(x,y)=>part(x,y,hAng,sn[0].f||1,x0,snakeImg.width-x0,SN.head));
  }else{ // 그림을 못 불러왔을 때
   ctx.fillStyle='#3366ff';for(const [,p] of body)each(p,(x,y)=>{ctx.beginPath();ctx.arc(x,y,cell*.36,0,7);ctx.fill()});
   each(h,(x,y)=>{ctx.beginPath();ctx.arc(x,y,cell*.5,0,7);ctx.fill()});
  }
  // 고른 얼굴은 어느 방향으로 가도 똑바로 서 있다
- if(face.img){const im=face.img,k=cell*1.7/Math.max(im.width,im.height),w=im.width*k,hh=im.height*k;each(h,(x,y)=>ctx.drawImage(im,x-w/2,y-hh*.55,w,hh))}
+ if(face.img){const im=face.img,k=cell*(face.size||1.7)/Math.max(im.width,im.height),w=im.width*k,hh=im.height*k,mx=face.look?face.look*(sn[0].f||1):1;each(h,(x,y)=>{ctx.save();ctx.translate(x,y);ctx.scale(mx,1);ctx.drawImage(im,-w/2,-hh*.55,w,hh);ctx.restore()})}
  ctx.restore();
  return[X(wrap(h.x,G.cols)),Y(wrap(h.y,G.rows))];
 }
