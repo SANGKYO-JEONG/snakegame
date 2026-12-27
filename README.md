@@ -18,5 +18,5 @@
 - `index.html` 게임 전체
 - `manifest.webmanifest` 앱 이름과 아이콘
 - `sw.js` 오프라인 저장 (게임을 고치면 `VERSION`을 올려 주세요)
-- `images/` 뱀, 악어이빨 얼굴, 악당 아그놈 그림
+- `images/` 뱀(파란색, 초록색), 악어이빨 얼굴, 악당 아그놈 그림
 - `icons/` 앱 아이콘

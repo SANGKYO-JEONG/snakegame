@@ -334,19 +334,19 @@ let snakeImg=null;loadImg('images/snake.png',im=>snakeImg=im);
 const SN={cell:138,head:680,neck:560,loop:331,tail:200};
 // 화면 칸 크기에 맞춰 미리 줄여 둔 그림 (매 프레임 큰 그림을 줄이면 느리다)
 let snakeFit=null;
-const fitSnake=()=>{
- const k=cell*dpr/SN.cell;if(snakeFit&&snakeFit.k===k)return snakeFit;
- const c=document.createElement('canvas');c.width=Math.ceil(snakeImg.width*k);c.height=Math.ceil(snakeImg.height*k);
- const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(snakeImg,0,0,snakeImg.width*k,snakeImg.height*k);
- return snakeFit={c,k};
+const fitSnake=im=>{
+ const k=cell*dpr/SN.cell;if(snakeFit&&snakeFit.k===k&&snakeFit.im===im)return snakeFit;
+ const c=document.createElement('canvas');c.width=Math.ceil(im.width*k);c.height=Math.ceil(im.height*k);
+ const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,im.width*k,im.height*k);
+ return snakeFit={c,k,im};
 };
 
 // ---------- 뱀 얼굴 (넣은 사진은 이 기기의 브라우저에만 저장되고 어디로도 보내지 않는다) ----------
-// 처음부터 들어 있는 얼굴. look: 그림이 보는 방향(-1 왼쪽)이 있으면 가는 방향에 맞춰 뒤집는다. size: 칸 대비 크기
-const BASIC={id:'snake',n:'기본 뱀'},BUILTIN=[BASIC,{id:'croc',n:'악어이빨',src:'images/face-croc.png',look:-1,size:2.2}],MAXFACE=5,store=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+// 처음부터 들어 있는 얼굴. look: 그림이 보는 방향(-1 왼쪽)이 있으면 가는 방향에 맞춰 뒤집는다. size: 칸 대비 크기, body: 몸통 그림(snake.png와 같은 모양)
+const BASIC={id:'snake',n:'기본 뱀'},BUILTIN=[BASIC,{id:'croc',n:'악어이빨',src:'images/face-croc.png',look:-1,size:2.2,body:'images/snake-green.png'}],MAXFACE=5,store=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
 let faces=[],face=BASIC;
 try{faces=(JSON.parse(localStorage.getItem('monSnakeFaces'))||[]).filter(f=>f&&/^data:image\//.test(f.src));face=[...BUILTIN,...faces].find(f=>f.id===localStorage.getItem('monSnakeFace'))||BASIC}catch(e){}
-for(const f of [...BUILTIN,...faces])if(f.src)loadImg(f.src,im=>f.img=im);
+for(const f of [...BUILTIN,...faces]){if(f.src)loadImg(f.src,im=>f.img=im);if(f.body)loadImg(f.body,im=>f.bodyImg=im)}
 const saveFaces=()=>store('monSnakeFaces',JSON.stringify(faces.map(({id,n,src})=>({id,n,src}))));
 function pickFace(f){face=f;store('monSnakeFace',f.id);showFaces()}
 function showFaces(){
@@ -607,7 +607,7 @@ function drawSnake(now,dt,al,X,Y){
  ctx.stroke();
  each(h,(x,y)=>shadowAt(x+cell*.1,y+cell*.28,cell*.7,cell*.45,.35));
  if(snakeImg){
-  const {c,k}=fitSnake(),ih=snakeImg.height,loop=SN.neck-SN.loop,sw=step*SN.cell*1.7;
+  const {c,k}=fitSnake(face.bodyImg||snakeImg),ih=snakeImg.height,loop=SN.neck-SN.loop,sw=step*SN.cell*1.7;
   // 그림의 x0부터 w만큼을, 그림 좌표 px가 (x,y)에 오도록 그린다
   const part=(x,y,a,f,x0,w,px)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(z,z*f);ctx.drawImage(c,x0*k,0,w*k,ih*k,x0-px,-ih/2,w,ih);ctx.restore()};
   const open=face.img&&face.look; // 입을 벌린 얼굴은 뒤로 뱀 머리가 비치지 않게 목까지만 그린다
